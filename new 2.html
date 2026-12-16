@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حدس بزن کی‌ام؟</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Tahoma, sans-serif;
+  color: white;
+  background: linear-gradient(-45deg,
+    #080c24, #171044, #102d52, #250d3d);
+  background-size: 400% 400%;
+  animation: backgroundMove 12s ease infinite;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+@keyframes backgroundMove {
+  0% {background-position: 0% 50%;}
+  50% {background-position: 100% 50%;}
+  100% {background-position: 0% 50%;}
+}
+
+.container {
+  width: 100%;
+  max-width: 480px;
+  padding: 25px;
+  border: 1px solid #7865ff;
+  border-radius: 25px;
+  background: rgba(15, 17, 48, 0.88);
+  box-shadow: 0 0 35px #614cff55;
+  animation: appear 1s ease;
+}
+
+@keyframes appear {
+  from {opacity: 0; transform: translateY(35px);}
+  to {opacity: 1; transform: translateY(0);}
+}
+
+h1 {
+  text-align: center;
+  color: #b7aaff;
+  text-shadow: 0 0 15px #8c65ff;
+  font-size: 27px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #bdb8e7;
+  font-size: 13px;
+  margin-bottom: 25px;
+}
+
+.progress {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.progress span {
+  flex: 1;
+  height: 6px;
+  border-radius: 10px;
+  background: #373253;
+  transition: .4s;
+}
+
+.progress span.active {
+  background: #9c7cff;
+  box-shadow: 0 0 12px #9c7cff;
+}
+
+.chat {
+  min-height: 260px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.message {
+  padding: 13px 15px;
+  border-radius: 16px;
+  margin: 12px 0;
+  line-height: 2;
+  animation: messageIn .4s ease;
+}
+
+@keyframes messageIn {
+  from {opacity: 0; transform: translateY(15px);}
+  to {opacity: 1; transform: translateY(0);}
+}
+
+.bot {
+  background: #27224c;
+  border-right: 4px solid #a48aff;
+  margin-left: 35px;
+}
+
+.user {
+  background: #254c75;
+  border-left: 4px solid #45c9ff;
+  margin-right: 35px;
+}
+
+.typing {
+  color: #b9a7ff;
+  padding: 8px;
+  animation: blink 1s infinite;
+}
+
+@keyframes blink {
+  50% {opacity: .3;}
+}
+
+.input-area {
+  display: flex;
+  gap: 9px;
+  margin-top: 15px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #806bff;
+  border-radius: 13px;
+  background: #171632;
+  color: white;
+  outline: none;
+  font-size: 17px;
+  text-align: center;
+}
+
+input:focus {
+  box-shadow: 0 0 15px #806bff;
+}
+
+button {
+  border: none;
+  border-radius: 13px;
+  padding: 13px 19px;
+  color: white;
+  background: linear-gradient(135deg,#7958ff,#bd55ff);
+  cursor: pointer;
+  font-size: 15px;
+  transition: .25s;
+}
+
+button:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 20px #9a6aff;
+}
+
+button:active {
+  transform: scale(.95);
+}
+
+.restart {
+  display: none;
+  width: 100%;
+  margin-top: 15px;
+}
+
+.error {
+  color: #ff7777;
+  text-align: center;
+  margin-top: 12px;
+  animation: shake .3s;
+}
+
+@keyframes shake {
+  0%,100% {transform: translateX(0);}
+  25% {transform: translateX(6px);}
+  75% {transform: translateX(-6px);}
+}
+
+.footer {
+  text-align: center;
+  margin-top: 25px;
+  color: #aaa1d9;
+  font-size: 12px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>🔮 حدس بزن کی‌ام؟</h1>
+  <div class="subtitle">
+    ببین می‌تونی سه مرحله رو با موفقیت رد کنی؟
+  </div>
+
+  <div class="progress">
+    <span class="active" id="p1"></span>
+    <span id="p2"></span>
+    <span id="p3"></span>
+  </div>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="input-area" id="inputArea">
+    <input
+      type="text"
+      id="answer"
+      maxlength="1"
+      placeholder="حرف اول را بنویس..."
+      autocomplete="off"
+    >
+    <button onclick="checkAnswer()">ارسال</button>
+  </div>
+
+  <div id="error"></div>
+
+  <button class="restart" id="restart"
+    onclick="startGame()">
+    🔄 شروع دوباره
+  </button>
+
+  <div class="footer">
+    طراحی و برنامه‌نویسی: Alireza Gharzi
+    <br>
+    © 2026
+  </div>
+
+</div>
+
+<script>
+
+let stage = 0;
+let locked = false;
+
+const letters = ["ر", "ه", "م"];
+const messages = [
+  "سلام! 👋 به بازی حدس بزن کی‌ام خوش اومدی!<br>اول حرف اسمت رو بگو.",
+  "آفرین! 😎 اسمت راحیل هست؟<br>حالا حرف اول فامیلت رو بگو.",
+  "چه جالب! فامیلیت هاشمی‌پور هست؟<br>حالا حرف اول شهرت رو بگو.",
+  "عالیه! تو اهل میناب هستی! 🌟<br>هر سه مرحله رو با موفقیت گذروندی!"
+];
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("answer");
+const errorBox = document.getElementById("error");
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "message " + type;
+  div.innerHTML = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function botMessage(text) {
+  locked = true;
+
+  const typing = document.createElement("div");
+  typing.className = "typing";
+  typing.textContent = "ربات در حال تایپ کردن است...";
+  chat.appendChild(typing);
+  chat.scrollTop = chat.scrollHeight;
+
+  setTimeout(() => {
+    typing.remove();
+    addMessage(text, "bot");
+    locked = false;
+    input.disabled = false;
+    input.focus();
+  }, 900);
+}
+
+function checkAnswer() {
+
+  if (locked) return;
+
+  const value = input.value.trim();
+
+  if (!value) {
+    showError("لطفاً یک حرف وارد کن!");
+    return;
+  }
+
+  addMessage(value, "user");
+
+  input.value = "";
+  errorBox.innerHTML = "";
+
+  if (value !== letters[stage]) {
+    showError("❌ اشتباهه! دوباره تلاش کن.");
+    return;
+  }
+
+  stage++;
+
+  updateProgress();
+
+  if (stage === 3) {
+    input.disabled = true;
+    document.getElementById("inputArea").style.display = "none";
+
+    botMessage(messages[3]);
+
+    setTimeout(() => {
+      celebrate();
+      document.getElementById("restart").style.display = "block";
+    }, 1200);
+
+  } else {
+    input.disabled = true;
+    botMessage(messages[stage]);
+  }
+}
+
+function showError(text) {
+  errorBox.innerHTML = '<div class="error">' + text + '</div>';
+  input.focus();
+}
+
+function updateProgress() {
+  for (let i = 1; i <= 3; i++) {
+    document.getElementById("p" + i)
+      .classList.toggle("active", i <= stage);
+  }
+}
+
+function celebrate() {
+  for (let i = 0; i < 45; i++) {
+    const piece = document.createElement("div");
+
+    piece.style.position = "fixed";
+    piece.style.width = "9px";
+    piece.style.height = "12px";
+    piece.style.left = Math.random() * 100 + "vw";
+    piece.style.top = "-20px";
+    piece.style.background =
+      ["#a58bff","#45d9ff","#ff8bdf","#ffe36e"]
+      [Math.floor(Math.random() * 4)];
+    piece.style.borderRadius = "3px";
+    piece.style.zIndex = "9999";
+    piece.style.pointerEvents = "none";
+
+    document.body.appendChild(piece);
+
+    const duration = 1800 + Math.random() * 2200;
+
+    piece.animate([
+      {transform: "translateY(0) rotate(0deg)", opacity: 1},
+      {transform: "translateY(110vh) rotate(720deg)", opacity: 0}
+    ], {
+      duration: duration,
+      easing: "ease-in"
+    });
+
+    setTimeout(() => piece.remove(), duration);
+  }
+}
+
+function startGame() {
+  stage = 0;
+  locked = false;
+
+  chat.innerHTML = "";
+  errorBox.innerHTML = "";
+
+  input.value = "";
+  input.disabled = false;
+
+  document.getElementById("inputArea").style.display = "flex";
+  document.getElementById("restart").style.display = "none";
+
+  updateProgress();
+
+  botMessage(messages[0]);
+}
+
+input.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") {
+    checkAnswer();
+  }
+});
+
+startGame();
+
+</script>
+
+</body>
+</html>
